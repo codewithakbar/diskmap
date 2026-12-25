@@ -37,7 +37,9 @@ ISCC.exe /DAppVersion=1.0.1 installer\DiskMap.iss
 
 ## Privacy Policy
 
-DiskMap runs **100% locally and offline** on Windows. It does not collect analytics, telemetry, crash reports, file names, or personal data. The only optional network request is checking `latest.json` on GitHub Releases when checking for software updates.
+DiskMap runs **locally and offline-first** on Windows. It **never** collects personal data, usernames, computer hostnames, file paths, folder names, or raw IP addresses.
+
+When an internet connection is available, DiskMap optionally sends minimal, strictly anonymous aggregate telemetry (a random local UUID, app version, Windows version, language, and aggregate scan/cleanup counters) to improve stability and guide localization. Users can disable this at any time in `%LOCALAPPDATA%\DiskMap\telemetry.json` (`"enabled": false`). Checking `latest.json` on GitHub Releases is used only for software updates.
 
 ## Code Signing Policy
 

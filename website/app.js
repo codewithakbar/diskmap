@@ -528,8 +528,87 @@
     });
   });
 
+  /* ========================================================================
+     7. Anonymous Marketing Funnel Analytics (page_view + download_click)
+     ======================================================================== */
+  const COLLECT_ENDPOINT = "https://diskmap.vercel.app/api/collect";
+  const params = new URLSearchParams(window.location.search);
+  const utm = {
+    source: (params.get("utm_source") || "").slice(0, 64),
+    medium: (params.get("utm_medium") || "").slice(0, 64),
+    campaign: (params.get("utm_campaign") || "").slice(0, 80),
+  };
+
+  function getWebSessionId() {
+    try {
+      let sid = sessionStorage.getItem("diskmap_sid");
+      if (!sid) {
+        sid =
+          (crypto.randomUUID && crypto.randomUUID().replace(/-/g, "")) ||
+          String(Date.now()) + Math.random().toString(16).slice(2);
+        sessionStorage.setItem("diskmap_sid", sid);
+      }
+      return sid;
+    } catch {
+      return "anon-" + Math.random().toString(16).slice(2, 12);
+    }
+  }
+
+  function referrerHost() {
+    try {
+      if (!document.referrer) return "";
+      const host = new URL(document.referrer).hostname.replace(/^www\./, "");
+      return host === window.location.hostname ? "" : host.slice(0, 80);
+    } catch {
+      return "";
+    }
+  }
+
+  function detectDeviceInfo() {
+    const ua = navigator.userAgent || "";
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+    let os = "Other";
+    if (/Windows/i.test(ua)) os = "Windows";
+    else if (/Android/i.test(ua)) os = "Android";
+    else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+    else if (/Mac OS X/i.test(ua)) os = "macOS";
+    else if (/Linux/i.test(ua)) os = "Linux";
+    return { deviceType: isMobile ? "mobile" : "desktop", osHint: os };
+  }
+
+  function sendWebEvent(eventType, meta = {}) {
+    const { deviceType, osHint } = detectDeviceInfo();
+    const payload = JSON.stringify({
+      kind: "web",
+      session_id: getWebSessionId(),
+      event_type: eventType,
+      utm_source: utm.source,
+      utm_medium: utm.medium,
+      utm_campaign: utm.campaign,
+      referrer: referrerHost(),
+      device_type: deviceType,
+      os_hint: osHint,
+      meta,
+    });
+    try {
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: "application/json" });
+        if (navigator.sendBeacon(COLLECT_ENDPOINT, blob)) return;
+      }
+      fetch(COLLECT_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    } catch {}
+  }
+
+  sendWebEvent("page_view");
+
   document.querySelectorAll("[data-download-btn]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      sendWebEvent("download_click", { version: activeRelease.version });
       openDownloadModal();
     });
   });

@@ -25,6 +25,7 @@ hiddenimports = [
     "paths",
     "version",
     "updater",
+    "telemetry",
 ]
 hiddenimports += collect_submodules("uvicorn")
 hiddenimports += collect_submodules("webview")

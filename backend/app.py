@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 import admin
 import cleaner
 import scanner
+import telemetry
 import updater
 from paths import frontend_dist
 from version import APP_VERSION
@@ -32,6 +33,26 @@ class ScanRequest(BaseModel):
 
 class CleanRequest(BaseModel):
     ids: list[str]
+
+
+class TelemetryRequest(BaseModel):
+    enabled: bool | None = None
+    theme: str | None = None
+
+
+@app.on_event("startup")
+def on_startup():
+    telemetry.start_session()
+
+
+@app.get("/api/telemetry")
+def telemetry_get():
+    return telemetry.get_settings()
+
+
+@app.post("/api/telemetry")
+def telemetry_set(body: TelemetryRequest):
+    return telemetry.update_settings(enabled=body.enabled, theme=body.theme)
 
 
 class OpenRequest(BaseModel):
@@ -95,12 +116,15 @@ def start_scan(body: ScanRequest):
 @app.get("/api/scan/status")
 def scan_status():
     with scanner.STATE.lock:
-        return {
+        res = {
             "running": scanner.STATE.running,
             "progress": scanner.STATE.progress,
             "error": scanner.STATE.error,
             "result": scanner.STATE.result,
         }
+    if not res["running"] and res["result"]:
+        telemetry.track_scan_if_new(res["result"])
+    return res
 
 
 @app.post("/api/scan/cancel")
@@ -126,7 +150,9 @@ def cleanup_preview():
 def cleanup_run(body: CleanRequest):
     if not body.ids:
         raise HTTPException(400, "Hech narsa tanlanmagan")
-    return cleaner.clean(body.ids)
+    out = cleaner.clean(body.ids)
+    telemetry.track_cleanup(int(out.get("deleted") or 0), body.ids)
+    return out
 
 
 @app.post("/api/open")

@@ -1,5 +1,6 @@
 frontend/node_modules
 frontend/dist
+website/node_modules
 backend/__pycache__
 **/__pycache__
 .venv
@@ -16,3 +17,4 @@ promo/.env
 promo/node_modules
 promo/.chrome-tmp
 
+.env*

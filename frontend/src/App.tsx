@@ -162,6 +162,11 @@ export default function App() {
 
   useEffect(() => {
     applyTheme(theme);
+    fetch("/api/telemetry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme }),
+    }).catch(() => {});
     const onReady = () => syncNativeTitlebar(theme);
     window.addEventListener("pywebviewready", onReady);
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");

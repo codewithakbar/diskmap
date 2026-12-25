@@ -34,7 +34,7 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r backend/requirements.txt
 
       - name: Verify Python syntax
-        run: python -m py_compile desktop.py backend/app.py backend/scanner.py backend/mft_scan.py backend/cleaner.py backend/admin.py backend/paths.py backend/version.py backend/updater.py
+        run: python -m py_compile desktop.py backend/app.py backend/scanner.py backend/mft_scan.py backend/cleaner.py backend/admin.py backend/paths.py backend/version.py backend/updater.py backend/telemetry.py
 
       - name: Build offline React frontend
         working-directory: frontend

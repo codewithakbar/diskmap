@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="uz" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>DiskMap Admin — Analitika va Marketing Paneli</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Forum&family=Golos+Text:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./admin.css" />
+  </head>
+  <body>
+    <!-- ================================================================
+         LOGIN GATE
+         ================================================================ -->
+    <section class="login-gate" id="loginGate" hidden>
+      <div class="login-card">
+        <div class="koshin-frieze" aria-hidden="true">
+          <span class="diamond"></span>
+          <span class="rule"></span>
+          <span class="diamond accent"></span>
+          <span class="rule"></span>
+          <span class="diamond"></span>
+        </div>
+        <form class="login-body" id="loginForm">
+          <img src="./assets/diskmap.png" alt="DiskMap" width="54" height="54" class="login-ico" />
+          <h1>DiskMap Admin</h1>
+          <p class="muted tiny">Shaxsiy analitika va marketing boshqaruv paneli</p>
+
+          <label class="field">
+            <span class="tiny muted">Admin paroli</span>
+            <input
+              type="password"
+              id="passwordInput"
+              autocomplete="current-password"
+              placeholder="Parolni kiriting…"
+              required
+            />
+          </label>
+
+          <div class="login-error tiny" id="loginError" hidden></div>
+
+          <button type="submit" class="btn primary full" id="loginBtn">
+            Kirish
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         EXECUTIVE DASHBOARD
+         ================================================================ -->
+    <div class="admin-shell" id="adminShell" hidden>
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="top-brand">
+            <img src="./assets/diskmap.png" alt="" width="30" height="30" class="brand-ico" />
+            <div>
+              <strong>DiskMap Analitika</strong>
+              <span class="live-pill">
+                <span class="live-dot" aria-hidden="true"></span>
+                Jonli · <span id="lastUpdated">Yuklanmoqda…</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="top-controls">
+            <div class="range-group" role="group" aria-label="Davr tanlash">
+              <button type="button" class="range-btn" data-range="24h">24 soat</button>
+              <button type="button" class="range-btn" data-range="7d">7 kun</button>
+              <button type="button" class="range-btn is-active" data-range="30d">30 kun</button>
+              <button type="button" class="range-btn" data-range="all">Barchasi</button>
+            </div>
+            <button type="button" class="btn secondary sm" id="refreshBtn">Yangilash</button>
+            <a href="/api/admin/export" class="btn secondary sm">CSV yuklash</a>
+            <button type="button" class="btn ghost sm" id="logoutBtn">Chiqish</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="dash-main">
+        <!-- 1. EXECUTIVE KPI ROW -->
+        <section class="kpi-row" aria-label="Asosiy ko‘rsatkichlar">
+          <article class="kpi-card highlight-safe">
+            <span class="eyebrow text-safe">Hozir onlayn</span>
+            <strong class="kpi-big num text-safe" id="kpiOnlineNow">0</strong>
+            <span class="muted tiny num" id="kpiOnline1h">So‘nggi 1 soatda: 0 ta PC</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="eyebrow">Jami kompyuterlar</span>
+            <strong class="kpi-big num" id="kpiTotalDevices">0</strong>
+            <span class="muted tiny num" id="kpiNewDevices">Bugun: +0 · Davrda: +0</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="eyebrow">Faollik (DAU / WAU / MAU)</span>
+            <strong class="kpi-big num" id="kpiDauWauMau">0 / 0 / 0</strong>
+            <span class="muted tiny num" id="kpiRetention">Stickiness: 0% · D1: — · D7: —</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="eyebrow">Bo‘shatilgan joy</span>
+            <strong class="kpi-big num text-accent" id="kpiFreed">0 B</strong>
+            <span class="muted tiny num" id="kpiScansCleanups">0 skan · 0 tozalash</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="eyebrow">Sayt → Yuklash CTR</span>
+            <strong class="kpi-big num text-gold" id="kpiCtr">0%</strong>
+            <span class="muted tiny num" id="kpiFunnelSub">0 tashrif → 0 yuklash</span>
+          </article>
+        </section>
+
+        <!-- 2. DAILY TREND CHART + CONVERSION FUNNEL -->
+        <section class="grid-2-wide">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Kunlik o‘sish dinamikasi</h2>
+                <p class="muted tiny">Faol kompyuterlar, yangi o‘rnatishlar va sayt yuklashlari</p>
+              </div>
+              <div class="chart-tabs" role="group">
+                <button type="button" class="chart-tab is-active" data-chart="devices">PC va O‘rnatish</button>
+                <button type="button" class="chart-tab" data-chart="web">Sayt va Yuklash</button>
+              </div>
+            </div>
+            <div class="chart-box" id="trendChart"></div>
+            <div class="chart-legend tiny muted" id="chartLegend"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Marketing konversiya funneli</h2>
+                <p class="muted tiny">Instagram / veb-saytdan haqiqiy o‘rnatishgacha</p>
+              </div>
+            </div>
+            <div class="funnel-stack" id="funnelStack"></div>
+          </article>
+        </section>
+
+        <!-- 3. MARKETING SOURCES + UTM LINK GENERATOR -->
+        <section class="grid-2">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Trafik manbalari va kampaniyalar</h2>
+                <p class="muted tiny">Qaysi kanal eng ko‘p yuklab olish keltirmoqda</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Manba (UTM / Referrer)</th>
+                    <th class="right">Tashrif</th>
+                    <th class="right">Yuklash</th>
+                    <th class="right">CTR</th>
+                  </tr>
+                </thead>
+                <tbody id="sourcesBody"></tbody>
+              </table>
+            </div>
+            <div class="sub-block" id="webDevicesBox"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>UTM marketing havola generatori</h2>
+                <p class="muted tiny">Instagram Reels, bio, Telegram va YouTube reklamalarini aniq o‘lchang</p>
+              </div>
+            </div>
+            <div class="utm-form">
+              <div class="utm-grid">
+                <label class="field">
+                  <span class="tiny muted">Manba (`utm_source`)</span>
+                  <select id="utmSource">
+                    <option value="instagram">instagram</option>
+                    <option value="telegram">telegram</option>
+                    <option value="youtube">youtube</option>
+                    <option value="tiktok">tiktok</option>
+                    <option value="github">github</option>
+                    <option value="linkedin">linkedin</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="tiny muted">Kanal (`utm_medium`)</span>
+                  <select id="utmMedium">
+                    <option value="bio">bio</option>
+                    <option value="reels">reels</option>
+                    <option value="story">story</option>
+                    <option value="post">post</option>
+                    <option value="ads">ads</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span class="tiny muted">Kampaniya nomi (`utm_campaign`)</span>
+                <input type="text" id="utmCampaign" value="koshin-launch" placeholder="masalan: reels-1" />
+              </label>
+              <div class="utm-output-wrap">
+                <code class="utm-output" id="utmOutput">https://diskmap.vercel.app/?utm_source=instagram&utm_medium=bio&utm_campaign=koshin-launch</code>
+                <button type="button" class="btn primary sm" id="utmCopyBtn">Nusxalash</button>
+              </div>
+            </div>
+
+            <div class="sub-block" id="campaignsBlock">
+              <h3 class="sub-title">Faol UTM kampaniyalar</h3>
+              <div id="campaignsList" class="bar-list"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- 4. GEOGRAPHY + PRODUCT INTELLIGENCE -->
+        <section class="grid-3">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Geografiya (Davlat va Shaharlar)</h2>
+            </div>
+            <h3 class="sub-title">Davlatlar</h3>
+            <div class="bar-list" id="countriesList"></div>
+            <h3 class="sub-title" style="margin-top: 16px;">Top shaharlar</h3>
+            <div class="bar-list" id="citiesList"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Versiya, OS va Til</h2>
+            </div>
+            <h3 class="sub-title">Ilova versiyalari</h3>
+            <div class="bar-list" id="versionsList"></div>
+            <h3 class="sub-title" style="margin-top: 16px;">Windows OS</h3>
+            <div class="bar-list" id="osList"></div>
+            <h3 class="sub-title" style="margin-top: 16px;">Tizim tili (mahalliylashtirish signali)</h3>
+            <div class="bar-list" id="localesList"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Foydalanish odatlari</h2>
+            </div>
+            <h3 class="sub-title">Eng ko‘p tozalanadigan keshlar</h3>
+            <div class="bar-list" id="cleanTargetsList"></div>
+            <h3 class="sub-title" style="margin-top: 16px;">Skanerlash rejimi</h3>
+            <div class="bar-list" id="scanMethodsList"></div>
+            <h3 class="sub-title" style="margin-top: 16px;">Mavzu tanlovi</h3>
+            <div class="bar-list" id="themesList"></div>
+          </article>
+        </section>
+
+        <!-- 5. RECENT ANONYMOUS ACTIVE PCs -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>So‘nggi faol kompyuterlar (anonim ID)</h2>
+              <p class="muted tiny">Hech qanday shaxsiy ism, fayl yo‘li yoki IP manzil saqlanmaydi</p>
+            </div>
+            <span class="muted tiny num" id="devicesCountBadge">0 ta qurilma</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Qurilma ID</th>
+                  <th>Holat</th>
+                  <th>Hudud</th>
+                  <th>Versiya</th>
+                  <th>OS · Til</th>
+                  <th>Rejim</th>
+                  <th class="right">Sessiya / Skan</th>
+                  <th class="right">Bo‘shatilgan</th>
+                  <th class="right">Birinchi o‘rnatish</th>
+                </tr>
+              </thead>
+              <tbody id="recentDevicesBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./admin.js"></script>
+  </body>
+</html>
