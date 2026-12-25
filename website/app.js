@@ -3,11 +3,11 @@
 
   const REPO = "codewithakbar/diskmap-releases";
   const DEFAULT_RELEASE = {
-    version: "1.0.0",
-    sizeLabel: "34.05 MB",
-    url: `https://github.com/${REPO}/releases/download/v1.0.0/DiskMap-Setup-1.0.0.exe`,
-    sha256: "bc81b69c0be22528cd75f8bc04a618847fa6707df82e123fa0ef3040af01320d",
-    fileName: "DiskMap-Setup-1.0.0.exe",
+    version: "1.0.1",
+    sizeLabel: "34.06 MB",
+    url: `https://github.com/${REPO}/releases/download/v1.0.1/DiskMap-Setup-1.0.1.exe`,
+    sha256: "693cf6f612f1c8167546a8e79fbd95fd09de665b74bff829de013c904656e103",
+    fileName: "DiskMap-Setup-1.0.1.exe",
   };
 
   let activeRelease = { ...DEFAULT_RELEASE };
