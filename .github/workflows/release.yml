@@ -1,0 +1,146 @@
+name: Release & SignPath Code Signing
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 1.0.2)"
+        required: true
+        type: string
+      notes:
+        description: "Release notes (Uzbek)"
+        required: false
+        default: "DiskMap yangi barqaror versiyasi."
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $v = "${{ inputs.version }}".TrimStart("v", "V")
+            $notes = "${{ inputs.notes }}"
+          } else {
+            $v = "${{ github.ref_name }}".TrimStart("v", "V")
+            $notes = "DiskMap v$v rasmiy relizi."
+          }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+          echo "tag=v$v" >> $env:GITHUB_OUTPUT
+          echo "notes=$notes" >> $env:GITHUB_OUTPUT
+
+      - name: Sync version files
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $parts = $v.Split(".")
+          $tuple = "($($parts[0]), $($parts[1]), $($parts[2]), 0)"
+          (Get-Content backend/version.py -Raw) -replace 'APP_VERSION\s*=\s*"[^"]+"', "APP_VERSION = `"$v`"" | Set-Content backend/version.py -NoNewline
+          $vt = Get-Content installer/version_info.txt -Raw
+          $vt = $vt -replace 'filevers=\([^)]+\)', "filevers=$tuple"
+          $vt = $vt -replace 'prodvers=\([^)]+\)', "prodvers=$tuple"
+          $vt = $vt -replace "StringStruct\('FileVersion', '[^']+'\)", "StringStruct('FileVersion', '$v.0')"
+          $vt = $vt -replace "StringStruct\('ProductVersion', '[^']+'\)", "StringStruct('ProductVersion', '$v')"
+          Set-Content installer/version_info.txt $vt -NoNewline
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r backend/requirements.txt
+
+      - name: Build offline React frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build native DiskMap.exe (PyInstaller)
+        run: python -m PyInstaller --noconfirm --clean DiskMap.spec
+
+      - name: Compile Windows Installer (Inno Setup 6)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y }
+          & $iscc /DAppVersion=${{ steps.ver.outputs.version }} installer\DiskMap.iss
+
+      - name: Upload unsigned installer artifact for SignPath
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: release/DiskMap-Setup-${{ steps.ver.outputs.version }}.exe
+          retention-days: 7
+
+      # Automatically activates once SignPath Foundation approves the project and secrets are added
+      - name: Sign installer with SignPath Foundation
+        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'diskmap' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: release-signed
+
+      - name: Prepare final release assets & latest.json
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $name = "DiskMap-Setup-$v.exe"
+          if (Test-Path "release-signed/$name") {
+            Copy-Item "release-signed/$name" "release/$name" -Force
+            Write-Host "Using SignPath signed installer."
+          } else {
+            Write-Host "SignPath secrets not configured yet — publishing unsigned CI build."
+          }
+          $file = Get-Item "release/$name"
+          $sha = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
+          $manifest = @{
+            version = $v
+            notes = "${{ steps.ver.outputs.notes }}"
+            url = "https://github.com/${{ github.repository }}/releases/download/v$v/$name"
+            sha256 = $sha
+            size = $file.Length
+            published_at = (Get-Date -Format "yyyy-MM-dd")
+          } | ConvertTo-Json -Depth 3
+          Set-Content "release/latest.json" $manifest -Encoding UTF8
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: DiskMap ${{ steps.ver.outputs.tag }}
+          body: |
+            ${{ steps.ver.outputs.notes }}
+
+            Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+          files: |
+            release/DiskMap-Setup-${{ steps.ver.outputs.version }}.exe
+            release/latest.json
