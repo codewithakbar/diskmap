@@ -11,6 +11,7 @@ promo
 *.spec.bak
 .env
 .env.*
+.vercel
 promo/.env
 promo/node_modules
 promo/.chrome-tmp
