@@ -469,28 +469,89 @@
       // Offline or rate-limited: fallback URL already points directly to v1.0.0 installer
     });
 
-  // Post-click helpful SmartScreen toast (without blocking native browser download!)
-  const dlToast = document.getElementById("dlToast");
-  const dlToastBody = document.getElementById("dlToastBody");
-  const dlToastClose = document.getElementById("dlToastClose");
-  let toastTimer = 0;
+  // Post-click Animated Download & SmartScreen Guide Modal (never blocks real download!)
+  const dlModal = document.getElementById("dlModal");
+  const dlModalFile = document.getElementById("dlModalFile");
+  const dlRetryLink = document.getElementById("dlRetryLink");
+  const dlCopySha = document.getElementById("dlCopySha");
+  const dlModalClose = document.getElementById("dlModalClose");
+  const dlModalDone = document.getElementById("dlModalDone");
+  const ssStage = document.getElementById("ssStage");
+  const ssAppName = document.getElementById("ssAppName");
+  const ssPills = [...document.querySelectorAll("[data-ss-step]")];
 
-  document.querySelectorAll("[data-download-btn]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (dlToastBody) {
-        dlToastBody.innerHTML = `<code>${activeRelease.fileName}</code> yuklanmoqda. O‘rnatishda Windows SmartScreen chiqsa: <strong>More info → Run anyway</strong> ni bosing.`;
-      }
-      if (dlToast) {
-        dlToast.hidden = false;
-        clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => {
-          dlToast.hidden = true;
-        }, 9000);
-      }
+  let ssStepTimer = 0;
+
+  function setSmartScreenStep(step) {
+    if (!ssStage) return;
+    ssStage.dataset.step = String(step);
+    ssPills.forEach((p) => {
+      p.classList.toggle("is-active", p.dataset.ssStep === String(step));
+    });
+  }
+
+  function startSmartScreenLoop() {
+    clearInterval(ssStepTimer);
+    setSmartScreenStep(1);
+    let cur = 1;
+    ssStepTimer = window.setInterval(() => {
+      cur = cur === 1 ? 2 : 1;
+      setSmartScreenStep(cur);
+    }, 2800);
+  }
+
+  function openDownloadModal() {
+    if (!dlModal) return;
+    if (dlModalFile) {
+      dlModalFile.textContent = `${activeRelease.fileName} · ${activeRelease.sizeLabel}`;
+    }
+    if (ssAppName) ssAppName.textContent = activeRelease.fileName;
+    if (dlRetryLink) {
+      dlRetryLink.setAttribute("href", activeRelease.url);
+      dlRetryLink.setAttribute("download", activeRelease.fileName);
+    }
+    if (dlCopySha) dlCopySha.textContent = "SHA-256 nusxalash";
+    dlModal.hidden = false;
+    startSmartScreenLoop();
+  }
+
+  function closeDownloadModal() {
+    if (!dlModal) return;
+    dlModal.hidden = true;
+    clearInterval(ssStepTimer);
+  }
+
+  ssPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      clearInterval(ssStepTimer);
+      setSmartScreenStep(Number(pill.dataset.ssStep) || 1);
     });
   });
 
-  dlToastClose?.addEventListener("click", () => {
-    if (dlToast) dlToast.hidden = true;
+  document.querySelectorAll("[data-download-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openDownloadModal();
+    });
+  });
+
+  dlModalClose?.addEventListener("click", closeDownloadModal);
+  dlModalDone?.addEventListener("click", closeDownloadModal);
+  dlModal?.addEventListener("mousedown", (e) => {
+    if (e.target === dlModal) closeDownloadModal();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && dlModal && !dlModal.hidden) closeDownloadModal();
+  });
+
+  dlCopySha?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(activeRelease.sha256);
+      dlCopySha.textContent = "Nusxalandi ✓";
+      setTimeout(() => {
+        if (dlCopySha) dlCopySha.textContent = "SHA-256 nusxalash";
+      }, 2200);
+    } catch {
+      dlCopySha.textContent = activeRelease.sha256.slice(0, 16) + "…";
+    }
   });
 })();

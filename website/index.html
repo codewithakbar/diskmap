@@ -729,17 +729,122 @@
       </div>
     </footer>
 
-    <!-- Post-Click Download Guide Toast -->
-    <div class="dl-toast" id="dlToast" role="status" aria-live="polite" hidden>
-      <div class="dl-toast-head">
-        <span class="pillar-dot safe" aria-hidden="true"></span>
-        <strong>Yuklab olish boshlandi</strong>
-        <button type="button" class="toast-close" id="dlToastClose" aria-label="Yopish">×</button>
+    <!-- Post-Click Animated Download & Windows SmartScreen Guide Modal -->
+    <div class="dl-modal-backdrop" id="dlModal" role="presentation" hidden>
+      <div
+        class="dl-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dlModalTitle"
+      >
+        <div class="koshin-frieze" aria-hidden="true">
+          <span class="diamond"></span>
+          <span class="rule"></span>
+          <span class="diamond accent"></span>
+          <span class="rule"></span>
+          <span class="diamond"></span>
+        </div>
+
+        <div class="dl-modal-inner">
+          <div class="dl-modal-head">
+            <div class="dl-modal-status">
+              <span class="dl-check-badge" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="4,10.5 8.2,14.5 16,6" />
+                </svg>
+              </span>
+              <div>
+                <h2 id="dlModalTitle">Yuklab olish boshlandi</h2>
+                <p class="tiny muted num" id="dlModalFile">
+                  DiskMap-Setup-1.0.1.exe · 34.06 MB
+                </p>
+              </div>
+            </div>
+            <button type="button" class="dl-close-btn" id="dlModalClose" aria-label="Oynani yopish">
+              ×
+            </button>
+          </div>
+
+          <p class="dl-lead">
+            Faylni ochganingizda Windows ko‘k <strong>SmartScreen</strong> oynasini ko‘rsatsa,
+            xavotir olmang — quyidagi <strong>2 ta bosish</strong> bilan o‘rnatiladi:
+          </p>
+
+          <!-- Animated 2-Step Interactive SmartScreen Visual Mockup -->
+          <div class="ss-stage" id="ssStage" data-step="1">
+            <div class="ss-steps-nav" role="tablist" aria-label="O‘rnatish bosqichlari">
+              <button type="button" class="ss-step-pill is-active" data-ss-step="1">
+                <span class="num">1</span> «More info» ni bosing
+              </button>
+              <button type="button" class="ss-step-pill" data-ss-step="2">
+                <span class="num">2</span> «Run anyway» ni bosing
+              </button>
+            </div>
+
+            <div class="ss-window" aria-label="Windows SmartScreen namuna oynasi">
+              <div class="ss-win-close" aria-hidden="true">×</div>
+              <div class="ss-win-title">Windows protected your PC</div>
+              <p class="ss-win-text">
+                Microsoft Defender SmartScreen prevented an unrecognized app from starting.
+                Running this app might put your PC at risk.
+              </p>
+
+              <!-- Step 1 target: More info link -->
+              <div class="ss-more-row">
+                <span class="ss-more-link" id="ssMoreLink">
+                  More info
+                  <span class="ss-pulse-ring" aria-hidden="true"></span>
+                </span>
+              </div>
+
+              <!-- Step 2 revealed metadata + Run anyway button -->
+              <div class="ss-details">
+                <div><span>App:</span> <strong id="ssAppName">DiskMap-Setup-1.0.1.exe</strong></div>
+                <div><span>Publisher:</span> Unknown publisher</div>
+              </div>
+
+              <div class="ss-win-actions">
+                <span class="ss-btn ss-btn-run" id="ssRunBtn">
+                  Run anyway
+                  <span class="ss-pulse-ring" aria-hidden="true"></span>
+                </span>
+                <span class="ss-btn ss-btn-dont">Don’t run</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dl-trust-box">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <polygon points="10,2.5 16.5,5.2 16.5,10.5 10,17.5 3.5,10.5 3.5,5.2" />
+              <polyline points="7,10 9.2,12.2 13.2,8" />
+            </svg>
+            <div class="tiny">
+              <strong>Nega bu oyna chiqadi?</strong> DiskMap — yangi ochiq kodli (MIT) bepul dastur.
+              Rasmiy <strong>SignPath Foundation</strong> raqamli imzosi tasdiqlanguniga qadar Windows
+              barcha yangi dasturlarga shu standart ogohlantirishni ko‘rsatadi.
+            </div>
+          </div>
+
+          <div class="dl-modal-foot">
+            <div class="dl-modal-links tiny">
+              <a id="dlRetryLink" href="https://github.com/codewithakbar/diskmap-releases/releases/download/v1.0.1/DiskMap-Setup-1.0.1.exe" download>
+                Qayta yuklash
+              </a>
+              <span class="muted">·</span>
+              <a href="https://github.com/codewithakbar/diskmap" target="_blank" rel="noopener noreferrer">
+                Ochiq kod (GitHub)
+              </a>
+              <span class="muted">·</span>
+              <button type="button" class="inline-copy-btn" id="dlCopySha">
+                SHA-256 nusxalash
+              </button>
+            </div>
+            <button type="button" class="btn primary sm" id="dlModalDone">
+              Tushunarli
+            </button>
+          </div>
+        </div>
       </div>
-      <p class="tiny muted" id="dlToastBody">
-        <code>DiskMap-Setup-1.0.0.exe</code> yuklanmoqda. O‘rnatishda Windows SmartScreen chiqsa:
-        <strong>More info → Run anyway</strong> ni bosing.
-      </p>
     </div>
 
     <script src="./app.js"></script>
